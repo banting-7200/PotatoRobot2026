@@ -12,6 +12,8 @@ import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import com.revrobotics.spark.config.SparkMaxConfig;
+import dev.doglog.DogLog;
+import dev.doglog.DogLogOptions;
 import edu.wpi.first.cameraserver.CameraServer;
 import edu.wpi.first.net.WebServer;
 import edu.wpi.first.wpilibj.Filesystem;
@@ -71,6 +73,9 @@ public class Robot extends TimedRobot {
    */
   public Robot() {
     GitInfo.printGitInfo();
+
+    // Logging configuration
+    DogLog.setOptions(new DogLogOptions().withCaptureDs(true));
 
     // Serve deploy/ directory to allow Elastic to store layouts on the robot
     WebServer.start(5800, Filesystem.getDeployDirectory().getPath());
