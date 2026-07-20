@@ -21,6 +21,7 @@ import edu.wpi.first.wpilibj.XboxController;
 import edu.wpi.first.wpilibj.motorcontrol.Spark;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import frc.robot.utils.GitInfo;
 
 /**
  * The methods in this class are called automatically corresponding to each mode, as described in
@@ -66,6 +67,8 @@ public class Robot extends TimedRobot {
    * initialization code.
    */
   public Robot() {
+    GitInfo.printGitInfo();
+
     m_chooser.setDefaultOption("Default Auto", kDefaultAuto);
     m_chooser.addOption("My Auto", kCustomAuto);
     SmartDashboard.putData("Auto choices", m_chooser);
