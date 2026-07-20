@@ -39,6 +39,7 @@ public class Robot extends TimedRobot {
   private boolean isShooting = false;
   private boolean test = true;
   private int deltaTime = 0;
+  private int cylinderState = 0;
 
   // drive motors
   static Spark leftFront = new Spark(0);
@@ -52,8 +53,8 @@ public class Robot extends TimedRobot {
   static Spark loadMotor = new Spark(6);
   static Spark loadMotor2 = new Spark(7);
 
-  static SparkMax CylinderMotor;
-  static SparkClosedLoopController CylinderController;
+  static SparkMax cylinderMotor;
+  static SparkClosedLoopController cylinderController;
 
   // solo piston
   Solenoid thePiston =
@@ -77,10 +78,12 @@ public class Robot extends TimedRobot {
     m_chooser.setDefaultOption("Default Auto", kDefaultAuto);
     m_chooser.addOption("My Auto", kCustomAuto);
     SmartDashboard.putData("Auto choices", m_chooser);
-    CylinderMotor = new SparkMax(2, MotorType.kBrushless);
-    CylinderController = CylinderMotor.getClosedLoopController();
-    CylinderConfig();
     CameraServer.startAutomaticCapture();
+
+    cylinderMotor = new SparkMax(2, MotorType.kBrushless);
+    cylinderController = cylinderMotor.getClosedLoopController();
+    configureCylinder();
+
     launchMotor.setInverted(true);
     loadMotor.setInverted(true);
   }
@@ -147,7 +150,8 @@ public class Robot extends TimedRobot {
     loadMotor.set(left);
     loadMotor2.set(left);
     // CylinderController.setSetpoint(90, ControlType.kPosition);
-    CylinderController.setSetpoint(90 * cylinderState - 180, ControlType.kPosition);
+    cylinderController.setSetpoint(90 * cylinderState - 180, ControlType.kPosition);
+
     if (childController.getAButtonPressed() && test) {
       cycleCylinder();
       test = false;
@@ -155,17 +159,18 @@ public class Robot extends TimedRobot {
       test = true;
     }
 
-    if (triggerLogic(isShooting) && !isShooting) {
+    if (canShoot()) {
       deltaTime = timeSinceStart + 1000;
       isShooting = true;
     }
+
     if (isShooting) {
       launchMotor.set(1);
       launchMotor2.set(1);
       loadMotor.set(1);
       loadMotor2.set(1);
       if (timeSinceStart > deltaTime) {
-        if (Math.abs(CylinderMotor.getAbsoluteEncoder().getPosition() - ((cylinderState * 90) - 90))
+        if (Math.abs(cylinderMotor.getAbsoluteEncoder().getPosition() - ((cylinderState * 90) - 90))
             < 0.1) {
           thePiston.set(true);
           if (timeSinceStart > deltaTime + 200) {
@@ -186,40 +191,38 @@ public class Robot extends TimedRobot {
     }
   }
 
-  boolean triggerLogic(boolean isshooting) {
-    if (isshooting) return false;
+  boolean canShoot() {
+    if (isShooting) return false;
     if (!(childController.getLeftTriggerAxis() > 0.1)) return false;
     if (!(parentController.getLeftTriggerAxis() > 0.1)) return false;
     return true;
   }
 
-  void CylinderConfig() {
+  void configureCylinder() {
 
     SparkMaxConfig config = new SparkMaxConfig();
-    double degreesPerEncoder = 360;
     config.idleMode(IdleMode.kCoast);
     config.smartCurrentLimit(10);
 
     config
         .absoluteEncoder
-        .positionConversionFactor(degreesPerEncoder)
-        .velocityConversionFactor(1)
-        .zeroCentered(true);
+        .positionConversionFactor(
+            360) // Set encoder position values to degrees (-> 360 degrees per encoder revolution)
+        .velocityConversionFactor(1) // 1 = Revolutions per Minute (RPM)
+        .zeroCentered(true); // Report 0 -> 360 degrees, not -180 -> 180
 
     config
         .closedLoop
         .feedbackSensor(com.revrobotics.spark.FeedbackSensor.kAbsoluteEncoder)
         .pid(0.01, 0, 0)
-        .positionWrappingEnabled(true)
-        .positionWrappingInputRange(0, 360);
+        .positionWrappingEnabled(
+            true) // Tell cylinder to go shortest direction, even if that means going backwards
+        .positionWrappingInputRange(0, 360); // Input range is one full rotation, in degrees
 
-    CylinderMotor.configure(config, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+    cylinderMotor.configure(config, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
   }
 
-  int cylinderState = 0;
-
   void cycleCylinder() {
-
     cylinderState++;
     if (cylinderState > 3) cylinderState = 0;
   }
