@@ -13,6 +13,8 @@ import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import com.revrobotics.spark.config.SparkMaxConfig;
 import edu.wpi.first.cameraserver.CameraServer;
+import edu.wpi.first.net.WebServer;
+import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj.PneumaticsModuleType;
 import edu.wpi.first.wpilibj.Solenoid;
 import edu.wpi.first.wpilibj.TimedRobot;
@@ -68,6 +70,9 @@ public class Robot extends TimedRobot {
    */
   public Robot() {
     GitInfo.printGitInfo();
+
+    // Serve deploy/ directory to allow Elastic to store layouts on the robot
+    WebServer.start(5800, Filesystem.getDeployDirectory().getPath());
 
     m_chooser.setDefaultOption("Default Auto", kDefaultAuto);
     m_chooser.addOption("My Auto", kCustomAuto);
