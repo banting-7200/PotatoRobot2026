@@ -46,19 +46,19 @@ public class Robot extends TimedRobot {
   private int cylinderState = 0;
 
   // drive motors
-  static Spark leftFront = new Spark(0);
-  static Spark leftRear = new Spark(1);
-  static Spark rightFront = new Spark(2);
-  static Spark rightRear = new Spark(3);
+  private Spark leftFront = new Spark(0);
+  private Spark leftRear = new Spark(1);
+  private Spark rightFront = new Spark(2);
+  private Spark rightRear = new Spark(3);
 
   // shoot motors
-  static Spark launchMotor = new Spark(4);
-  static Spark launchMotor2 = new Spark(5);
-  static Spark loadMotor = new Spark(6);
-  static Spark loadMotor2 = new Spark(7);
+  private Spark launchMotor = new Spark(4);
+  private Spark launchMotor2 = new Spark(5);
+  private Spark loadMotor = new Spark(6);
+  private Spark loadMotor2 = new Spark(7);
 
-  static SparkMax cylinderMotor;
-  static SparkClosedLoopController cylinderController;
+  private SparkMax cylinderMotor;
+  private SparkClosedLoopController cylinderController;
   private DoubleEntry cylinderSetpoint;
 
   // solo piston
