@@ -88,9 +88,8 @@ public class Robot extends TimedRobot {
     SmartDashboard.putData("Auto choices", m_chooser);
     CameraServer.startAutomaticCapture();
 
-    cylinderMotor = new SparkMax(2, MotorType.kBrushless);
+    cylinderMotor = configureCylinder(new SparkMax(2, MotorType.kBrushless));
     cylinderController = cylinderMotor.getClosedLoopController();
-    configureCylinder(cylinderMotor);
 
     launchMotor.setInverted(true);
     loadMotor.setInverted(true);
@@ -205,7 +204,7 @@ public class Robot extends TimedRobot {
     return true;
   }
 
-  void configureCylinder(SparkMax motor) {
+  SparkMax configureCylinder(SparkMax motor) {
 
     SparkMaxConfig config = new SparkMaxConfig();
     config.idleMode(IdleMode.kCoast);
@@ -230,6 +229,7 @@ public class Robot extends TimedRobot {
 
     this.cylinderSetpoint =
         TunableSparkMaxPIDF.create("Cylinder", motor, config, 0, ControlType.kPosition);
+    return motor;
   }
 
   void cycleCylinder() {
