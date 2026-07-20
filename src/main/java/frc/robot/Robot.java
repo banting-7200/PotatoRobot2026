@@ -16,6 +16,7 @@ import dev.doglog.DogLog;
 import dev.doglog.DogLogOptions;
 import edu.wpi.first.cameraserver.CameraServer;
 import edu.wpi.first.net.WebServer;
+import edu.wpi.first.networktables.DoubleEntry;
 import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj.PneumaticsModuleType;
 import edu.wpi.first.wpilibj.Solenoid;
@@ -26,6 +27,7 @@ import edu.wpi.first.wpilibj.motorcontrol.Spark;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import frc.robot.utils.GitInfo;
+import frc.robot.utils.tunable.TunableSparkMaxPIDF;
 
 /**
  * The methods in this class are called automatically corresponding to each mode, as described in
@@ -57,6 +59,7 @@ public class Robot extends TimedRobot {
 
   static SparkMax cylinderMotor;
   static SparkClosedLoopController cylinderController;
+  private DoubleEntry cylinderSetpoint;
 
   // solo piston
   Solenoid thePiston =
@@ -87,7 +90,7 @@ public class Robot extends TimedRobot {
 
     cylinderMotor = new SparkMax(2, MotorType.kBrushless);
     cylinderController = cylinderMotor.getClosedLoopController();
-    configureCylinder();
+    configureCylinder(cylinderMotor);
 
     launchMotor.setInverted(true);
     loadMotor.setInverted(true);
@@ -154,8 +157,7 @@ public class Robot extends TimedRobot {
     launchMotor2.set(left);
     loadMotor.set(left);
     loadMotor2.set(left);
-    // CylinderController.setSetpoint(90, ControlType.kPosition);
-    cylinderController.setSetpoint(90 * cylinderState - 180, ControlType.kPosition);
+    cylinderController.setSetpoint(cylinderSetpoint.get(), ControlType.kPosition);
 
     if (childController.getAButtonPressed() && test) {
       cycleCylinder();
@@ -203,7 +205,7 @@ public class Robot extends TimedRobot {
     return true;
   }
 
-  void configureCylinder() {
+  void configureCylinder(SparkMax motor) {
 
     SparkMaxConfig config = new SparkMaxConfig();
     config.idleMode(IdleMode.kCoast);
@@ -224,12 +226,16 @@ public class Robot extends TimedRobot {
             true) // Tell cylinder to go shortest direction, even if that means going backwards
         .positionWrappingInputRange(0, 360); // Input range is one full rotation, in degrees
 
-    cylinderMotor.configure(config, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+    motor.configure(config, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+
+    this.cylinderSetpoint =
+        TunableSparkMaxPIDF.create("Cylinder", motor, config, 0, ControlType.kPosition);
   }
 
   void cycleCylinder() {
     cylinderState++;
     if (cylinderState > 3) cylinderState = 0;
+    cylinderSetpoint.set(90 * cylinderState - 180);
   }
 
   /** This function is called once when the robot is disabled. */
