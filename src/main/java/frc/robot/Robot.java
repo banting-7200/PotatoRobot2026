@@ -6,13 +6,13 @@ package frc.robot;
 
 import com.revrobotics.PersistMode;
 import com.revrobotics.ResetMode;
+import com.revrobotics.spark.SparkBase.ControlType;
 import com.revrobotics.spark.SparkClosedLoopController;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
-import com.revrobotics.spark.SparkBase.ControlType;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import com.revrobotics.spark.config.SparkMaxConfig;
-
+import edu.wpi.first.cameraserver.CameraServer;
 import edu.wpi.first.wpilibj.PneumaticsModuleType;
 import edu.wpi.first.wpilibj.Solenoid;
 import edu.wpi.first.wpilibj.TimedRobot;
@@ -21,8 +21,6 @@ import edu.wpi.first.wpilibj.XboxController;
 import edu.wpi.first.wpilibj.motorcontrol.Spark;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.cameraserver.CameraServer;
-
 
 /**
  * The methods in this class are called automatically corresponding to each mode, as described in
@@ -39,13 +37,13 @@ public class Robot extends TimedRobot {
   private boolean test = true;
   private int deltaTime = 0;
 
-  //drive motors
+  // drive motors
   static Spark leftFront = new Spark(0);
   static Spark leftRear = new Spark(1);
   static Spark rightFront = new Spark(2);
   static Spark rightRear = new Spark(3);
 
-  //shoot motors
+  // shoot motors
   static Spark launchMotor = new Spark(4);
   static Spark launchMotor2 = new Spark(5);
   static Spark loadMotor = new Spark(6);
@@ -54,10 +52,13 @@ public class Robot extends TimedRobot {
   static SparkMax CylinderMotor;
   static SparkClosedLoopController CylinderController;
 
-  //solo piston
-  Solenoid thePiston = new Solenoid(PneumaticsModuleType.REVPH, 0);//TODO: set correct controller id and figure out how to change the can id if need be
+  // solo piston
+  Solenoid thePiston =
+      new Solenoid(
+          PneumaticsModuleType.REVPH,
+          0); // TODO: set correct controller id and figure out how to change the can id if need be
 
-static XboxController parentController = new XboxController(1);
+  static XboxController parentController = new XboxController(1);
   static XboxController childController = new XboxController(0);
 
   /**
@@ -120,75 +121,73 @@ static XboxController parentController = new XboxController(1);
   /** This function is called once when teleop is enabled. */
   @Override
   public void teleopInit() {}
-  
 
   /** This function is called periodically during operator control. */
   @Override
   public void teleopPeriodic() {
-    
+
     double left = -childController.getLeftY();
     double right = childController.getRightY();
     int timeSinceStart = (int) (Timer.getFPGATimestamp() * 1000);
 
-    //leftFront.set(left);
-    //leftRear.set(left);
-    //rightFront.set(right);
-    //rightRear.set(right);
+    // leftFront.set(left);
+    // leftRear.set(left);
+    // rightFront.set(right);
+    // rightRear.set(right);
     launchMotor.set(left);
     launchMotor2.set(left);
     loadMotor.set(left);
     loadMotor2.set(left);
-   //CylinderController.setSetpoint(90, ControlType.kPosition);
-   CylinderController.setSetpoint(90 * cylinderState -180, ControlType.kPosition);
-   if(childController.getAButtonPressed() && test){
-    cycleCylinder();
-    test = false;
-   }else if(!childController.getAButtonPressed()){
-    test = true;
-   }
+    // CylinderController.setSetpoint(90, ControlType.kPosition);
+    CylinderController.setSetpoint(90 * cylinderState - 180, ControlType.kPosition);
+    if (childController.getAButtonPressed() && test) {
+      cycleCylinder();
+      test = false;
+    } else if (!childController.getAButtonPressed()) {
+      test = true;
+    }
 
-
-    if(triggerLogic(isShooting) && !isShooting){
+    if (triggerLogic(isShooting) && !isShooting) {
       deltaTime = timeSinceStart + 1000;
       isShooting = true;
     }
-    if(isShooting){
+    if (isShooting) {
       launchMotor.set(1);
       launchMotor2.set(1);
       loadMotor.set(1);
       loadMotor2.set(1);
-      if(timeSinceStart > deltaTime){
-        if(Math.abs(CylinderMotor.getAbsoluteEncoder().getPosition() - ((cylinderState*90)-90)) < 0.1 ){
-        thePiston.set(true);
-        if(timeSinceStart > deltaTime + 200){
-          thePiston.set(false);
-          if(timeSinceStart > deltaTime + 400){
-            isShooting = false;
-          cycleCylinder();
+      if (timeSinceStart > deltaTime) {
+        if (Math.abs(CylinderMotor.getAbsoluteEncoder().getPosition() - ((cylinderState * 90) - 90))
+            < 0.1) {
+          thePiston.set(true);
+          if (timeSinceStart > deltaTime + 200) {
+            thePiston.set(false);
+            if (timeSinceStart > deltaTime + 400) {
+              isShooting = false;
+              cycleCylinder();
+            }
           }
         }
-        }
       }
-    }else{
+    } else {
       // loadMotor.set(0);
       // launchMotor.set(0);
       // loadMotor2.set(0);
       // launchMotor2.set(0);
-      
-    }
 
+    }
   }
 
-  boolean triggerLogic( boolean isshooting){
-      if(isshooting)return false;
-      if(!(childController.getLeftTriggerAxis() > 0.1)) return false;
-      if(!(parentController.getLeftTriggerAxis() > 0.1)) return false;
-      return true;
-    }
+  boolean triggerLogic(boolean isshooting) {
+    if (isshooting) return false;
+    if (!(childController.getLeftTriggerAxis() > 0.1)) return false;
+    if (!(parentController.getLeftTriggerAxis() > 0.1)) return false;
+    return true;
+  }
 
-    void CylinderConfig(){
+  void CylinderConfig() {
 
-     SparkMaxConfig config = new SparkMaxConfig();
+    SparkMaxConfig config = new SparkMaxConfig();
     double degreesPerEncoder = 360;
     config.idleMode(IdleMode.kCoast);
     config.smartCurrentLimit(10);
@@ -202,20 +201,20 @@ static XboxController parentController = new XboxController(1);
     config
         .closedLoop
         .feedbackSensor(com.revrobotics.spark.FeedbackSensor.kAbsoluteEncoder)
-        .pid(0.01, 0, 0).positionWrappingEnabled(true).positionWrappingInputRange(0,360);
+        .pid(0.01, 0, 0)
+        .positionWrappingEnabled(true)
+        .positionWrappingInputRange(0, 360);
 
     CylinderMotor.configure(config, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
-
   }
 
   int cylinderState = 0;
 
-  void cycleCylinder(){
+  void cycleCylinder() {
 
-       
-       cylinderState++;
-       if(cylinderState > 3) cylinderState = 0;
-    }
+    cylinderState++;
+    if (cylinderState > 3) cylinderState = 0;
+  }
 
   /** This function is called once when the robot is disabled. */
   @Override
